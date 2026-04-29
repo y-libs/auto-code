@@ -1,4 +1,6 @@
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { AgentOptions, AgentResult } from './types.js';
 import ora from 'ora';
 
@@ -118,27 +120,54 @@ function extractClaudeSessionId(output: string): string | undefined {
  * 获取 Claude Code 在该项目中最新的会话 ID
  */
 function getLatestClaudeSession(projectRoot: string): string | undefined {
-  const fs = require('node:fs');
-  const path = require('node:path');
   const homeDir = process.env.HOME || process.env.USERPROFILE || '';
 
-  // Claude Code 会话存储在 ~/.claude/projects/<project-hash>/
+  // Claude Code 会话存储在 ~/.claude/projects/<sanitized-project-path>/
   const claudeDir = path.join(homeDir, '.claude', 'projects');
   if (!fs.existsSync(claudeDir)) return undefined;
 
-  // 找到该项目相关的会话目录
+  const normalizedProjectRoot = path.resolve(projectRoot);
+  const projectKey = normalizedProjectRoot.replace(/[^\w.-]/g, '-');
+  const projectDir = path.join(claudeDir, projectKey);
+
   try {
-    const entries = fs.readdirSync(claudeDir);
-    // 按修改时间排序，取最新的
-    const sorted = entries
+    // 优先读取当前项目下最新的 *.jsonl 会话记录文件
+    if (fs.existsSync(projectDir)) {
+      const entries = fs.readdirSync(projectDir);
+      const jsonlSessions = entries
+        .filter((name) => name.endsWith('.jsonl'))
+        .map((name) => ({
+          sessionId: name.slice(0, -'.jsonl'.length),
+          mtime: fs.statSync(path.join(projectDir, name)).mtime.getTime(),
+        }))
+        .sort((a, b) => b.mtime - a.mtime);
+
+      if (jsonlSessions[0]?.sessionId) return jsonlSessions[0].sessionId;
+    }
+
+    // 兼容回退：若匹配不到项目目录，返回全局最新项目下最新会话
+    const projectEntries = fs.readdirSync(claudeDir)
       .map((name: string) => ({
         name,
         mtime: fs.statSync(path.join(claudeDir, name)).mtime.getTime(),
       }))
-      .sort((a: { mtime: number }, b: { mtime: number }) => b.mtime - a.mtime);
+      .sort((a, b) => b.mtime - a.mtime);
 
-    // 返回最新的会话目录名作为 session ID
-    return sorted[0]?.name;
+    for (const { name } of projectEntries) {
+      const dir = path.join(claudeDir, name);
+      if (!fs.statSync(dir).isDirectory()) continue;
+      const entries = fs.readdirSync(dir);
+      const jsonl = entries
+        .filter((file) => file.endsWith('.jsonl'))
+        .map((file) => ({
+          sessionId: file.slice(0, -'.jsonl'.length),
+          mtime: fs.statSync(path.join(dir, file)).mtime.getTime(),
+        }))
+        .sort((a, b) => b.mtime - a.mtime);
+      if (jsonl[0]?.sessionId) return jsonl[0].sessionId;
+    }
+
+    return undefined;
   } catch {
     return undefined;
   }
