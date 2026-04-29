@@ -157,3 +157,5 @@ npm run build    # 编译
 npm run dev      # 监听编译
 npm start        # 运行
 ```
+
+全局安装当前包（用于命令行），用：npm install -g .
