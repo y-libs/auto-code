@@ -76,7 +76,7 @@ export function buildPlanPrompt(
     .map((f) => `- ${f.name}: ${f.description}`)
     .join('\n');
 
-  return `请帮我为以下功能制定详细的开发计划。
+  return `请帮我为以下功能制定详细的开发计划，不要写代码。
 
 ${INTERACTIVE_CLARIFICATION_RULE}
 
