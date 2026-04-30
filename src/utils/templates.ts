@@ -1,8 +1,13 @@
 import type { ProjectConfig, Feature } from '../core/types.js';
 
+const INTERACTIVE_CLARIFICATION_RULE = `## 交互确认规则
+如果需求、边界、技术选择、数据结构、接口契约或验收标准存在不明确之处，必须先提出具体问题，让用户决策后再继续。不要自行假设关键需求。`;
+
 /** 第一步 init - CLI 问答后的 AI 对话初始 prompt */
 export function buildInitChatPrompt(config: ProjectConfig): string {
   return `我正在初始化一个 AI 编程项目，请帮我完善以下内容。请用中文回复。
+
+${INTERACTIVE_CLARIFICATION_RULE}
 
 ## 基本信息
 - 项目名称: ${config.name}
@@ -38,6 +43,8 @@ export function buildScaffoldPrompt(
 
 重要：基础框架搭建必须先使用 Plan 模式。请先阅读上下文和当前仓库，输出框架搭建计划，等待我确认后再进行文件创建或修改。
 
+${INTERACTIVE_CLARIFICATION_RULE}
+
 ## 系统目标
 ${systemGoal}
 
@@ -70,6 +77,8 @@ export function buildPlanPrompt(
     .join('\n');
 
   return `请帮我为以下功能制定详细的开发计划。
+
+${INTERACTIVE_CLARIFICATION_RULE}
 
 ## 当前功能
 - 名称: ${feature.name}
