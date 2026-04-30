@@ -43,7 +43,7 @@ export async function scaffoldCommand(projectRoot: string): Promise<void> {
   log.phase('自动生成', `初始 prompt（${config.agent === 'claude' ? 'Claude Code' : 'Codex'}）\n`);
   log.dim(prompt.substring(0, 300) + '...\n');
 
-  log.phase('启动会话', '请在 Agent 中完成基础框架搭建');
+  log.phase('启动会话', '请在 Agent 的 Plan 模式中先确认方案，再完成基础框架搭建');
   log.dim('完成后退出 Agent 会话，系统将自动保存会话 ID。\n');
 
   const { proceed } = await inquirer.prompt<{ proceed: boolean }>({
@@ -65,6 +65,7 @@ export async function scaffoldCommand(projectRoot: string): Promise<void> {
     projectRoot,
     prompt,
     interactive: true,
+    permissionMode: 'plan',
   });
 
   const duration = Date.now() - startTime;

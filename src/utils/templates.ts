@@ -36,6 +36,8 @@ export function buildScaffoldPrompt(
 ): string {
   return `请根据以下项目信息完成基础框架的搭建。
 
+重要：基础框架搭建必须先使用 Plan 模式。请先阅读上下文和当前仓库，输出框架搭建计划，等待我确认后再进行文件创建或修改。
+
 ## 系统目标
 ${systemGoal}
 

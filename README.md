@@ -66,7 +66,7 @@ auto-code init --from-code
 auto-code scaffold
 ```
 
-系统自动生成包含项目上下文的初始 prompt，启动 Claude Code 或 Codex 会话。用户在会话中与 Agent 交互完成基础框架搭建，退出后系统保存会话 ID。
+系统自动生成包含项目上下文的初始 prompt，启动 Claude Code 或 Codex 会话。基础框架搭建阶段会先使用 Plan 模式确认方案：Claude Code 通过 `--permission-mode plan` 启动；Codex 当前无等价 CLI 参数，系统会在 prompt 中要求先规划并等待确认。用户在会话中与 Agent 交互完成基础框架搭建，退出后系统保存会话 ID。
 
 ### 第三步：制定开发计划
 

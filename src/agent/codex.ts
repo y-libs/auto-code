@@ -9,6 +9,7 @@ import ora from 'ora';
  *   - `codex "prompt"` — 非交互执行
  *   - `codex --full-auto "prompt"` — 全自动模式
  *   - 会话恢复: codex 使用 conversation ID
+ *   - Codex CLI 当前无原生 plan permission mode，相关约束通过 prompt 表达
  */
 export async function runCodex(options: AgentOptions): Promise<AgentResult> {
   const { projectRoot, prompt, interactive, resumeSessionId } = options;

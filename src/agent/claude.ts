@@ -18,13 +18,17 @@ import ora from 'ora';
  *   - Claude Code 会恢复到之前的会话上下文
  */
 export async function runClaude(options: AgentOptions): Promise<AgentResult> {
-  const { projectRoot, prompt, interactive, resumeSessionId, fullAccess } = options;
+  const { projectRoot, prompt, interactive, resumeSessionId, fullAccess, permissionMode } = options;
   const startTime = Date.now();
 
   const args: string[] = [];
 
   if (resumeSessionId) {
     args.push('--resume', resumeSessionId);
+  }
+
+  if (permissionMode) {
+    args.push('--permission-mode', permissionMode);
   }
 
   if (!interactive) {
