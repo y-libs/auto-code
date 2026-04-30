@@ -118,3 +118,59 @@ ${planContent}
 
 请按计划逐步实现，确保代码质量和规范。完成后简要说明实现情况。`;
 }
+
+/** init --from-code: 从现有代码仓库提取初始化信息 */
+export function buildInitFromCodePrompt(): string {
+  return `你是一个项目初始化分析助手。请直接在当前工作目录中自主查看代码与文档，提取项目初始化信息。
+
+执行方式：
+1. 你可以主动读取仓库文件，不需要我先提供摘要。
+2. 先从 README、docs、src/app/lib、配置文件（package.json/requirements.txt/pyproject.toml/go.mod 等）入手，再补充关键源码证据。
+3. 证据不足时请标注低置信度，不要编造。
+
+要求：
+1. 只能输出 JSON，不要输出任何额外说明、Markdown 或代码块标记。
+2. JSON 必须严格符合以下结构与字段名：
+{
+  "config": {
+    "name": "string",
+    "description": "string",
+    "techStack": ["string"],
+    "rules": ["string"]
+  },
+  "projectSummary": {
+    "existingFeatures": [
+      {
+        "name": "string",
+        "summary": "string",
+        "evidence": ["path/to/file"]
+      }
+    ]
+  },
+  "systemGoalMd": "string (markdown)",
+  "techRulesMd": "string (markdown)",
+  "features": [
+    {
+      "name": "string",
+      "description": "string",
+      "priority": "high|medium|low",
+      "currentState": "implemented|partial|planned",
+      "confidence": "high|medium|low",
+      "evidence": ["path/to/file"]
+    }
+  ]
+}
+3. projectSummary.existingFeatures 至少返回 3 项（若仓库信息不足可少于 3 项，但不能编造），用于总结“当前已有功能”。
+4. features 至少返回 1 项，且必须是用户可感知功能，不要返回技术任务（如“配置 ESLint”）。
+5. features 需同时覆盖：
+   - 已有功能：仓库里明显已经实现或部分实现的用户功能
+   - 待完善功能：从产品目标或文档可推断但尚不完整的用户功能
+6. 每个 feature 的 description 只写“用户价值”；实现状态放在 currentState。
+7. 每个 feature 必须提供 1-3 个 evidence 路径，且必须是仓库内真实存在的相对路径。
+8. features 需要去重：同一用户目标只保留一项，不要按技术分层拆成多项。
+9. 每个 feature 必须提供 confidence；推断性强的功能标 low。
+10. feature 总数控制在 8-20 项，按 priority 从高到低排序。
+11. description、systemGoalMd、techRulesMd 都使用中文。
+12. techStack 与 rules 尽量来自仓库证据，不要臆造；rules 必须是可执行、可检查的开发规则（避免空泛表述）。
+`;
+}

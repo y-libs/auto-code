@@ -6,6 +6,8 @@ export interface AgentOptions {
   prompt: string;
   /** 交互模式：用户在终端直接与 Agent 对话 */
   interactive: boolean;
+  /** 非交互模式下是否尽量授予 Agent 完整权限 */
+  fullAccess?: boolean;
   /** 已有会话 ID，用于恢复 */
   resumeSessionId?: string;
 }

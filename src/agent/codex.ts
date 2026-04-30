@@ -65,7 +65,7 @@ export async function runCodex(options: AgentOptions): Promise<AgentResult> {
       resolve({
         success: code === 0,
         sessionId,
-        output: interactive ? undefined : stdout,
+        output: interactive ? undefined : (stdout || stderr),
         duration,
       });
     });

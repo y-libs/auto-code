@@ -7,15 +7,18 @@ import ora from 'ora';
 /**
  * Claude Code CLI 封装
  *
- * 交互模式: `claude -p "prompt"` (通过 stdin 管道)
- *   - Claude Code 支持通过 `-p` 传入 prompt，进入交互模式时用户直接操作
- *   - 会话 ID 可通过 `--output-format json` 的输出获取
+ * 非交互模式: `claude -p "prompt" --output-format json`
+ *   - Claude Code 使用 `-p/--print` 打印结果并退出
+ *   - 会话 ID 可通过 JSON 输出获取
+ *
+ * 交互模式: `claude "prompt"`
+ *   - Claude Code 默认启动交互会话，prompt 作为位置参数传入
  *
  * 恢复会话: `claude --resume <session-id>`
  *   - Claude Code 会恢复到之前的会话上下文
  */
 export async function runClaude(options: AgentOptions): Promise<AgentResult> {
-  const { projectRoot, prompt, interactive, resumeSessionId } = options;
+  const { projectRoot, prompt, interactive, resumeSessionId, fullAccess } = options;
   const startTime = Date.now();
 
   const args: string[] = [];
@@ -26,10 +29,15 @@ export async function runClaude(options: AgentOptions): Promise<AgentResult> {
 
   if (!interactive) {
     // 非交互模式：一次性执行
-    args.push('-p', prompt, '--output-format', 'json', '--no-input');
+    args.push('-p', prompt, '--output-format', 'json');
+    if (fullAccess) {
+      args.push('--dangerously-skip-permissions');
+    }
   } else {
     // 交互模式：传入初始 prompt，用户接管
-    args.push('-p', prompt);
+    if (prompt) {
+      args.push(prompt);
+    }
   }
 
   return new Promise((resolve) => {
@@ -76,7 +84,7 @@ export async function runClaude(options: AgentOptions): Promise<AgentResult> {
       resolve({
         success: code === 0,
         sessionId,
-        output: interactive ? undefined : stdout,
+        output: interactive ? undefined : (stdout || stderr),
         duration,
       });
     });

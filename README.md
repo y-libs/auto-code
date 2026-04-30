@@ -32,9 +32,17 @@ npm link
 ```bash
 cd your-project
 auto-code init
+auto-code init --from-code
 ```
 
 通过交互式问答收集项目信息（名称、描述、技术栈、编码规则等），可选择启动 AI 对话深入讨论细节，最后编辑整理为结构化文件。
+
+`--from-code` 模式会扫描当前仓库（默认包含源码、配置、脚本和文档），调用已选 Agent 自动提取初始化信息并生成 `.auto-code`。命令会在以下两个阶段确认：
+
+- 若 `.auto-code` 已存在，先确认是否覆盖
+- 写入前展示提取结果摘要（项目名、技术栈、规则数、功能数）并再次确认
+
+默认扫描会跳过 `.git/`、`node_modules/`、`dist/`、`build/`、`.auto-code/`、二进制文件和超大文件，以控制性能与上下文长度。
 
 生成的文件位于 `.auto-code/` 目录：
 

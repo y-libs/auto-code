@@ -18,9 +18,10 @@ program
 program
   .command('init')
   .description('初始化项目：交互式生成系统目标、框架、规则和功能列表')
-  .action(async () => {
+  .option('-c, --from-code', '从现有代码与文档自动提取初始化配置')
+  .action(async (opts: { fromCode?: boolean }) => {
     const projectRoot = process.cwd();
-    await initCommand(projectRoot);
+    await initCommand(projectRoot, { fromCode: !!opts.fromCode });
   });
 
 program
