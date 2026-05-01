@@ -14,6 +14,7 @@ import {
 } from '../core/storage.js';
 import { buildPlanPrompt } from '../utils/templates.js';
 import { createAgentRunner } from '../agent/factory.js';
+import { extractPlanFromSession } from '../agent/plan-extractor.js';
 import { log } from '../utils/logger.js';
 
 export async function planCommand(projectRoot: string, startFrom?: number): Promise<void> {
@@ -113,22 +114,62 @@ export async function planCommand(projectRoot: string, startFrom?: number): Prom
 
     // 保存开发计划
     log.blank();
+    log.phase('提取计划', '正在从 Agent 会话日志中整理最终开发计划');
+
+    let extractedPlan: string | null = null;
+    if (result.sessionId) {
+      const extraction = await extractPlanFromSession({
+        agent: config.agent,
+        projectRoot,
+        sessionId: result.sessionId,
+      });
+      log.dim(`  提取日志: ${extraction.debugLogPath}`);
+      if (extraction.plan?.found && extraction.plan.planMarkdown.trim()) {
+        extractedPlan = extraction.plan.planMarkdown.trim();
+        log.success(`已提取开发计划（置信度: ${extraction.plan.confidence}）`);
+        log.dim(`  ${extraction.plan.reason}`);
+      } else if (extraction.plan) {
+        log.warn(`未识别到最终开发计划: ${extraction.plan.reason}`);
+      } else {
+        log.warn(`未能从会话日志中提取开发计划: ${extraction.error || '未知原因'}`);
+      }
+    } else {
+      log.warn('未获取到 Agent 会话 ID，无法自动读取会话日志');
+    }
+
+    log.blank();
     log.phase('保存计划', '');
 
-    const { savePlan } = await inquirer.prompt<{ savePlan: boolean }>({
-      type: 'confirm',
-      name: 'savePlan',
-      message: '将计划保存为 Markdown 文件？',
-      default: true,
-    });
+    let savePlan = Boolean(extractedPlan);
+    if (extractedPlan) {
+      const answer = await inquirer.prompt<{ savePlan: boolean }>({
+        type: 'confirm',
+        name: 'savePlan',
+        message: '保存自动提取的开发计划？',
+        default: true,
+      });
+      savePlan = answer.savePlan;
+    } else {
+      const answer = await inquirer.prompt<{ savePlan: boolean }>({
+        type: 'confirm',
+        name: 'savePlan',
+        message: '自动提取失败，是否手动编辑并保存 Markdown 文件？',
+        default: true,
+      });
+      savePlan = answer.savePlan;
+    }
 
     if (savePlan) {
-      const { planContent } = await inquirer.prompt<{ planContent: string }>({
-        type: 'editor',
-        name: 'planContent',
-        message: `编辑 ${feature.name} 的开发计划:`,
-        default: `# 开发计划: ${feature.name}\n\n## 功能描述\n${feature.description}\n\n## 优先级\n${feature.priority}\n\n## 实现步骤\n\n## 文件清单\n\n## 数据模型\n\n## API 设计\n\n## 测试要点\n\n## 风险与注意事项\n`,
-      });
+      let planContent = extractedPlan;
+      if (!planContent) {
+        const answer = await inquirer.prompt<{ planContent: string }>({
+          type: 'editor',
+          name: 'planContent',
+          message: `编辑 ${feature.name} 的开发计划:`,
+          default: buildPlanTemplate(feature),
+        });
+        planContent = answer.planContent;
+      }
 
       const planPath = getPlanPath(projectRoot, feature.id);
       writeMd(planPath, planContent);
@@ -179,4 +220,27 @@ export async function planCommand(projectRoot: string, startFrom?: number): Prom
 function findNextPendingIndex(featuresFile: FeaturesFile): number {
   const pending = featuresFile.features.find((f) => f.status === 'pending');
   return pending?.id || 1;
+}
+
+function buildPlanTemplate(feature: Feature): string {
+  return `# 开发计划: ${feature.name}
+
+## 功能描述
+${feature.description}
+
+## 优先级
+${feature.priority}
+
+## 实现步骤
+
+## 文件清单
+
+## 数据模型
+
+## API 设计
+
+## 测试要点
+
+## 风险与注意事项
+`;
 }

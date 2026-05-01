@@ -1,4 +1,6 @@
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { AgentOptions, AgentResult } from './types.js';
 import ora from 'ora';
 
@@ -62,6 +64,9 @@ export async function runCodex(options: AgentOptions): Promise<AgentResult> {
         // 尝试从输出中提取会话 ID
         sessionId = extractCodexSessionId(stdout);
       }
+      if (interactive && !sessionId) {
+        sessionId = getLatestCodexSession(projectRoot);
+      }
 
       resolve({
         success: code === 0,
@@ -88,5 +93,66 @@ function extractCodexSessionId(output: string): string | undefined {
     return match?.[1];
   } catch {
     return undefined;
+  }
+}
+
+function getLatestCodexSession(projectRoot: string): string | undefined {
+  const homeDir = process.env.HOME || process.env.USERPROFILE || '';
+  const sessionsDir = path.join(homeDir, '.codex', 'sessions');
+  if (!fs.existsSync(sessionsDir)) return undefined;
+
+  const normalizedProjectRoot = path.resolve(projectRoot);
+  const candidates: Array<{ sessionId: string; mtime: number }> = [];
+
+  const walk = (dir: string): void => {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+
+    for (const entry of entries) {
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(fullPath);
+        continue;
+      }
+      if (!entry.isFile() || !entry.name.endsWith('.jsonl')) continue;
+
+      const session = readCodexSessionMeta(fullPath);
+      if (session?.cwd !== normalizedProjectRoot || !session.id) continue;
+
+      try {
+        candidates.push({
+          sessionId: session.id,
+          mtime: fs.statSync(fullPath).mtime.getTime(),
+        });
+      } catch {
+        // Ignore unreadable files.
+      }
+    }
+  };
+
+  walk(sessionsDir);
+  candidates.sort((a, b) => b.mtime - a.mtime);
+  return candidates[0]?.sessionId;
+}
+
+function readCodexSessionMeta(filePath: string): { id?: string; cwd?: string } | null {
+  try {
+    const firstLine = fs.readFileSync(filePath, 'utf-8').split('\n')[0];
+    if (!firstLine) return null;
+    const obj = JSON.parse(firstLine) as {
+      type?: string;
+      payload?: { id?: string; cwd?: string };
+    };
+    if (obj.type !== 'session_meta') return null;
+    return {
+      id: obj.payload?.id,
+      cwd: obj.payload?.cwd ? path.resolve(obj.payload.cwd) : undefined,
+    };
+  } catch {
+    return null;
   }
 }
