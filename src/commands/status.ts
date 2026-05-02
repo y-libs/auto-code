@@ -115,12 +115,12 @@ export async function statusCommand(projectRoot: string): Promise<void> {
     const sessionTable = new Table({
       head: ['会话 ID', '类型', '功能', 'Agent', '时间'],
       style: { head: ['cyan'] },
-      colWidths: [18, 10, 20, 10, 20],
+      wordWrap: true,
     });
 
     for (const s of sessions.sessions) {
       sessionTable.push([
-        s.id.length > 18 ? s.id.substring(0, 15) + '...' : s.id,
+        s.id,
         s.type,
         s.featureName || '-',
         s.agent,

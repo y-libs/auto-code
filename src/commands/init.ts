@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execSync } from 'node:child_process';
 import inquirer from 'inquirer';
 import chalk from 'chalk';
 import ora from 'ora';
@@ -60,15 +61,20 @@ interface ExtractedInit {
 }
 
 export async function initCommand(projectRoot: string, options: InitOptions = {}): Promise<void> {
+  let initialized = false;
+
   if (options.fromCode) {
-    await initFromCodeCommand(projectRoot);
-    return;
+    initialized = await initFromCodeCommand(projectRoot);
+  } else {
+    initialized = await initInteractiveCommand(projectRoot);
   }
 
-  await initInteractiveCommand(projectRoot);
+  if (initialized) {
+    await ensureGitInitialized(projectRoot);
+  }
 }
 
-async function initInteractiveCommand(projectRoot: string): Promise<void> {
+async function initInteractiveCommand(projectRoot: string): Promise<boolean> {
   log.title('AI 编程项目初始化');
 
   log.phase('Phase 1', '结构化信息收集\n');
@@ -213,9 +219,11 @@ async function initInteractiveCommand(projectRoot: string): Promise<void> {
   log.info('下一步:');
   log.dim('  auto-code scaffold  — 搭建基础框架');
   log.dim('  auto-code status     — 查看项目状态');
+
+  return true;
 }
 
-async function initFromCodeCommand(projectRoot: string): Promise<void> {
+async function initFromCodeCommand(projectRoot: string): Promise<boolean> {
   log.title('AI 编程项目初始化（从代码）');
 
   const autoCodeDir = getAutoCodeDir(projectRoot);
@@ -230,7 +238,7 @@ async function initFromCodeCommand(projectRoot: string): Promise<void> {
     });
     if (!overwrite) {
       log.info('已取消，未修改任何文件。');
-      return;
+      return false;
     }
     shouldReplaceAutoCodeDir = true;
   }
@@ -341,7 +349,7 @@ async function initFromCodeCommand(projectRoot: string): Promise<void> {
 
   if (!confirmWrite) {
     log.info('已取消，未写入任何文件。');
-    return;
+    return false;
   }
 
   if (shouldReplaceAutoCodeDir) {
@@ -371,6 +379,33 @@ async function initFromCodeCommand(projectRoot: string): Promise<void> {
   log.info('下一步:');
   log.dim('  auto-code scaffold  — 搭建基础框架');
   log.dim('  auto-code status     — 查看项目状态');
+
+  return true;
+}
+
+async function ensureGitInitialized(projectRoot: string): Promise<void> {
+  const gitDir = path.join(projectRoot, '.git');
+  if (fs.existsSync(gitDir)) return;
+
+  log.warn('当前工程未检测到 Git 仓库（缺少 .git 目录）。');
+  const { initGit } = await inquirer.prompt<{ initGit: boolean }>({
+    type: 'confirm',
+    name: 'initGit',
+    message: '是否立即执行 git init？',
+    default: true,
+  });
+
+  if (!initGit) {
+    log.info('已跳过 Git 初始化。');
+    return;
+  }
+
+  try {
+    execSync('git init', { cwd: projectRoot, stdio: 'ignore' });
+    log.success('已执行 git init。');
+  } catch {
+    log.error('执行 git init 失败，请手动运行。');
+  }
 }
 
 function parseFeaturesRaw(featuresRaw: string): Feature[] {
