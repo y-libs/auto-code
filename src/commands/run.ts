@@ -112,6 +112,7 @@ export async function runCommand(projectRoot: string): Promise<void> {
       projectRoot,
       prompt,
       interactive: false,
+      ...(config.agent === 'claude' ? { permissionMode: 'dontAsk' as const } : {}),
     });
 
     const duration = Date.now() - startTime;

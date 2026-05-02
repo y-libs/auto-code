@@ -8,8 +8,8 @@ export interface AgentOptions {
   interactive: boolean;
   /** 非交互模式下是否尽量授予 Agent 完整权限 */
   fullAccess?: boolean;
-  /** Agent 权限/协作模式 */
-  permissionMode?: 'plan';
+  /** Agent 权限/协作模式（Claude） */
+  permissionMode?: 'acceptEdits' | 'bypassPermissions' | 'default' | 'dontAsk' | 'plan' | 'auto';
   /** 已有会话 ID，用于恢复 */
   resumeSessionId?: string;
 }

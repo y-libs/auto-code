@@ -86,6 +86,7 @@ auto-code run
 ```
 
 系统按顺序自动执行所有已制定计划的功能，每个功能启动独立的 Agent 会话。执行完成后记录会话 ID，可通过 `auto-code resume` 恢复任意会话继续优化。
+当选择 Claude 作为 Agent 时，`run` 阶段默认使用 `--permission-mode dontAsk`，避免自动执行时因写入权限确认而中断。
 
 ### 查看进度
 
